@@ -1,0 +1,590 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time and Daily Routine</title>
+<style>
+  :root { --blue:#2f6fed; --green:#2e9d4f; --red:#e5484d; --orange:#f5a623; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; font-family:"Trebuchet MS","Comic Sans MS",Arial,sans-serif;
+         background:linear-gradient(160deg,#dff0ff,#fff4d6); color:#25324b; }
+  .screen { display:none; max-width:980px; margin:0 auto; padding:16px; }
+  .screen.on { display:block; }
+  h1 { text-align:center; font-size:44px; margin:10px 0 4px; }
+  .sub { text-align:center; font-size:21px; color:#55637f; margin-bottom:18px; }
+
+  /* menu */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; }
+  .lvl { background:#fff; border:3px solid #cfe0ff; border-radius:18px; padding:14px; text-align:center;
+         cursor:pointer; font-size:21px; transition:.15s; }
+  .lvl:hover { transform:translateY(-3px); border-color:var(--blue); }
+  .lvl .ic { font-size:46px; }
+  .lvl .n { font-weight:bold; color:var(--blue); }
+  .lvl .hint { font-size:16px; color:#6b7893; }
+  .lvl .st { min-height:28px; }
+
+  /* game */
+  .top { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;
+         font-size:22px; font-weight:bold; }
+  .top button { font-family:inherit; font-size:18px; padding:8px 14px; border-radius:12px; border:2px solid #9db4d6;
+                background:#fff; cursor:pointer; }
+  .progress { height:14px; background:#fff; border-radius:8px; overflow:hidden; margin-bottom:12px; }
+  #bar { height:100%; width:0; background:var(--green); transition:width .3s; }
+  .card { background:#fff; border-radius:24px; padding:22px; box-shadow:0 6px 20px rgba(0,0,0,.08); text-align:center; }
+  .vis { font-size:84px; line-height:1.15; margin-bottom:6px; }
+  .vis svg { vertical-align:middle; }
+  .prompt { font-size:32px; font-weight:bold; margin:10px 0 16px; }
+  .sentence { font-size:40px; font-weight:bold; margin:6px 0; }
+  .sentence.sm { font-size:32px; color:var(--green); }
+  .blank { display:inline-block; min-width:110px; border-bottom:5px solid var(--orange); color:var(--orange); }
+  .who { font-size:34px; font-weight:bold; margin-bottom:6px; }
+  .minis { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin:8px 0; }
+  .mini { font-size:18px; width:130px; font-weight:bold; }
+  .wk { width:122px; border:3px solid #cfe0ff; border-radius:14px; padding:6px; background:#f7faff; font-size:16px; }
+  .wk .d { font-weight:bold; color:var(--blue); }
+  .wk .e { font-size:34px; line-height:1.2; }
+  .wk .l { font-size:15px; min-height:36px; }
+  .wk .h { font-weight:bold; color:var(--orange); }
+
+  .opts { display:flex; flex-wrap:wrap; gap:14px; justify-content:center; }
+  button.opt, button.act, button.next, button.tile {
+    font-family:inherit; cursor:pointer; border-radius:16px; }
+  button.opt { font-size:30px; padding:14px 26px; border:3px solid #9db4d6; background:#f7faff; }
+  button.opt:hover { background:#e6f0ff; }
+  button.opt.good { background:#d6f5df; border-color:var(--green); }
+  button.opt.bad { background:#fde0e0; border-color:var(--red); animation:shake .35s; }
+  button.act { font-size:24px; padding:12px 22px; border:3px solid #9db4d6; background:#fff; }
+  button.act.ok { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button.act.on { background:#ffe9b8; border-color:var(--orange); }
+  button.next { font-size:28px; padding:14px 34px; border:none; background:var(--blue); color:#fff; margin-top:16px; }
+  button.spk { font-size:26px; border:none; background:#eaf1ff; border-radius:50%; width:46px; height:46px; cursor:pointer; vertical-align:middle; }
+
+  .line { min-height:84px; border:3px dashed #9db4d6; border-radius:16px; padding:10px; display:flex; flex-wrap:wrap;
+          gap:10px; justify-content:center; align-items:center; margin-bottom:14px; }
+  .line.good { border-color:var(--green); background:#effaf2; }
+  .line.bad { border-color:var(--red); animation:shake .35s; }
+  .line .ph { color:#9aa8c2; font-size:22px; }
+  .bank { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; min-height:56px; }
+  button.tile { font-size:30px; padding:10px 16px; border:3px solid var(--orange); background:#fff8e6; }
+  button.tile:hover { background:#ffeec2; }
+
+  .ctrl { font-size:24px; margin:10px 0; display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap; }
+  .fb { font-size:28px; min-height:44px; margin-top:14px; color:var(--green); font-weight:bold; }
+  .fb.err { color:var(--red); }
+  .fb .note { font-size:20px; color:#6b7893; font-weight:normal; }
+  .big { font-size:80px; }
+  @keyframes shake { 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  @media (max-width:600px){ .prompt{font-size:24px} .sentence{font-size:28px} button.opt{font-size:22px} }
+</style>
+</head>
+<body>
+
+<div id="menu" class="screen on">
+  <h1>🕒 Time &amp; Daily Routine</h1>
+  <div class="sub">Pick a round. Rounds get harder as you go!</div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div id="game" class="screen">
+  <div class="top"><button id="homeBtn">🏠 Menu</button><span id="rtitle"></span><span id="score">⭐ 0</span></div>
+  <div class="progress"><div id="bar"></div></div>
+  <div class="card" id="stage"></div>
+</div>
+
+<div id="results" class="screen"></div>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const rnd = n => Math.floor(Math.random() * n);
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function sample(a,n){ return shuffle(a).slice(0,n); }
+const pad = n => String(n).padStart(2,"0");
+const fmt = (h,m) => h + ":" + pad(m);
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function speak(t){ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang="en-US"; u.rate=0.85; speechSynthesis.speak(u); }catch(e){} }
+
+const HOURS = ["twelve","one","two","three","four","five","six","seven","eight","nine","ten","eleven"];
+const hourWord = h => HOURS[h % 12];
+function timeText(h,m){
+  if(m===0)  return hourWord(h) + " o'clock";
+  if(m===15) return "quarter past " + hourWord(h);
+  if(m===30) return "half past " + hourWord(h);
+  return "quarter to " + hourWord(h+1);
+}
+function clockSVG(h,m,size){
+  size = size || 200;
+  let nums = "";
+  for(let i=1;i<=12;i++){
+    const a=(i*30-90)*Math.PI/180;
+    nums += `<text x="${(100+76*Math.cos(a)).toFixed(1)}" y="${(100+76*Math.sin(a)+7).toFixed(1)}" text-anchor="middle" font-size="20" font-weight="bold" fill="#25324b">${i}</text>`;
+  }
+  const ha=(h%12)*30+m*0.5, ma=m*6;
+  return `<svg viewBox="0 0 200 200" width="${size}" height="${size}">
+    <circle cx="100" cy="100" r="95" fill="#fff" stroke="#f5a623" stroke-width="7"/>${nums}
+    <line x1="100" y1="100" x2="100" y2="58" stroke="#25324b" stroke-width="8" stroke-linecap="round" transform="rotate(${ha} 100 100)"/>
+    <line x1="100" y1="100" x2="100" y2="30" stroke="#e5484d" stroke-width="5" stroke-linecap="round" transform="rotate(${ma} 100 100)"/>
+    <circle cx="100" cy="100" r="7" fill="#25324b"/></svg>`;
+}
+function timeOptions(h,m,mins,n){
+  const correct = timeText(h,m), pool = new Set();
+  [h,h+1,h-1].forEach(hh => {
+    const h2 = ((hh-1+12)%12)+1;
+    mins.forEach(mm => { const t=timeText(h2,mm); if(t!==correct) pool.add(t); });
+  });
+  return shuffle([correct, ...sample([...pool], (n||3)-1)]);
+}
+function randTimes(n,mins){
+  const all=[]; for(let h=1;h<=12;h++) mins.forEach(m=>all.push([h,m]));
+  return sample(all,n);
+}
+function miniTable(items){
+  return `<div class="minis">` + items.map(a =>
+    `<div class="mini">${clockSVG(a.h,a.m,110)}<div>${a.e} ${a.label}</div></div>`).join("") + `</div>`;
+}
+const ICONS = { "in the morning":"🌅", "in the afternoon":"☀️", "at night":"🌙" };
+const withBlank = s => s.replace("___", '<span class="blank">&nbsp;</span>');
+
+/* ---------- Round 1: words ---------- */
+const ACT1 = [
+  {ph:"watch TV",e:"📺"},{ph:"brush my teeth",e:"🪥"},{ph:"go to bed",e:"🛏️"},{ph:"go to school",e:"🏫"},
+  {ph:"come home",e:"🏠"},{ph:"eat dinner",e:"🍝"},{ph:"eat breakfast",e:"🥞"},{ph:"eat lunch",e:"🥪"},{ph:"get up",e:"⏰"}
+];
+function makeR1(){
+  return shuffle(ACT1).map(a => ({
+    type:"choice", visual:a.e, prompt:"Match the picture!", say:a.ph,
+    options: shuffle([a.ph, ...sample(ACT1.filter(x=>x!==a).map(x=>x.ph),2)]),
+    answer:a.ph, after: cap(a.ph) + "!"
+  }));
+}
+
+/* ---------- Round 2: parts of the day ---------- */
+const R2 = [
+  ["I","eat breakfast","in the morning","🥞"],["He","eats lunch","in the afternoon","🥪"],
+  ["She","goes to bed","at night","🛏️"],["The cat","gets up","in the morning","🐱"],
+  ["We","come home","in the afternoon","🏠"],["They","watch TV","at night","📺"],
+  ["Ava","goes to school","in the morning","🏫"],["The dog","goes to bed","at night","🐶"],
+  ["I","wake up","in the morning","🥱"],["The rabbit","sleeps","at night","🐰"],["They","eat lunch","in the afternoon","🥪"]
+];
+function makeR2(){
+  return shuffle(R2).map(([who,act,ans,e]) => ({
+    type:"choice", visual:`<div>${e}</div><div class="sentence">${withBlank(who+" "+act+" ___.")}</div>`,
+    prompt:"When?", options:["in the morning","in the afternoon","at night"], answer:ans,
+    after:`${who} ${act} ${ans}.`
+  }));
+}
+
+/* ---------- Round 3: o'clock and half past ---------- */
+function clockQ(h,m,mins,n){
+  const t = timeText(h,m);
+  return { type:"choice", visual:clockSVG(h,m,230), prompt:"What time is it?", options:timeOptions(h,m,mins,n),
+           answer:t, after:`It's ${t}.`, note:fmt(h,m), say:"What time is it?" };
+}
+function makeR3(){
+  return [
+    ...randTimes(3,[0]).map(([h,m])=>clockQ(h,m,[0,30],3)),
+    ...randTimes(3,[30]).map(([h,m])=>clockQ(h,m,[0,30],3)),
+    ...randTimes(2,[0,30]).map(([h,m])=>clockQ(h,m,[0,30],3))
+  ];
+}
+
+/* ---------- Round 4: quarter past / quarter to ---------- */
+function makeR4(){
+  const all=[0,15,30,45];
+  return [
+    ...randTimes(3,[15,45]).map(([h,m])=>clockQ(h,m,all,3)),
+    ...randTimes(3,all).map(([h,m])=>clockQ(h,m,all,4))
+  ];
+}
+
+/* ---------- Round 5: fill the gap ---------- */
+const R5 = [
+  ["I ___ my teeth in the morning.","brush","brushes"],
+  ["The cat ___ dinner at six o'clock.","eats","eat"],
+  ["He ___ home at half past three.","comes","come"],
+  ["They ___ TV at night.","watch","watches"],
+  ["Daisy ___ up at seven o'clock.","gets","get"],
+  ["We ___ breakfast in the morning.","eat","eats"],
+  ["Ava ___ to school at half past eight.","goes","go"],
+  ["The dog ___ watch TV.","doesn't","don't"],
+  ["I ___ eat lunch at night.","don't","doesn't"],
+  ["She ___ go to bed at ten o'clock.","doesn't","don't"],
+  ["___ Ava get up at half past seven?","Does","Do"],
+  ["___ they go to school in the morning?","Do","Does"],
+  ["___ the cat eat dinner at six o'clock?","Does","Do"]
+];
+const R5NEW = [
+  ["I ___ football after school.","play","plays"],
+  ["She ___ the piano after school.","plays","play"],
+  ["The rabbit ___ in the garden.","jumps","jump"],
+  ["They ___ a bicycle on Sunday.","ride","rides"],
+  ["She ___ a horse on Saturday.","rides","ride"],
+  ["He ___ a book before bed.","reads","read"],
+  ["We ___ to the teacher.","listen","listens"],
+  ["I eat breakfast ___ school.","before","after"],
+  ["I play computer games ___ school.","after","before"],
+  ["The duck ___ play chess.","doesn't","don't"],
+  ["___ you play the guitar after school?","Do","Does"],
+  ["___ he go swimming on Monday?","Does","Do"]
+];
+function makeR5(){
+  return shuffle([...sample(R5,7), ...sample(R5NEW,5)]).map(([s,a,b]) => ({
+    type:"choice", visual:`<div class="sentence">${withBlank(s)}</div>`, prompt:"Choose the right word.",
+    options:shuffle([a,b]), answer:a, after:s.replace("___",a)
+  }));
+}
+
+/* ---------- Round 6 & 7: build ---------- */
+const vis = (e,c) => e + (c ? " " + clockSVG(c[0],c[1],150) : "");
+const R6 = [
+  ["I brush my teeth in the morning.","🪥🌅"],
+  ["The cat eats dinner at six o'clock.","🐱🍽️",[6,0]],
+  ["He comes home at half past three.","🏠",[3,30]],
+  ["We eat breakfast in the morning.","🥞🌅"],
+  ["She doesn't watch TV in the morning.","📺❌🌅"],
+  ["The dog doesn't go to school.","🐶🏫❌"],
+  ["They don't eat lunch at night.","🥪🌙❌"],
+  ["Ava gets up at quarter to seven.","⏰",[6,45]],
+  ["I play football after school.","⚽🏫"],
+  ["She plays the piano after school.","🎹🏫"],
+  ["He rides a horse in the afternoon.","🐴☀️"]
+];
+function makeR6(){
+  return R6.map(([s,e,c]) => ({ type:"build", visual:vis(e,c), prompt:"Put the words in order.", tokens:s.split(" ") }));
+}
+const R7 = [
+  ["Do they watch TV at night?","📺🌙"],
+  ["Does the cat eat dinner at six o'clock?","🐱🍽️",[6,0]],
+  ["Does Daisy get up at seven o'clock?","👧⏰",[7,0]],
+  ["Does Ava go to school at half past eight?","🧒🏫",[8,30]],
+  ["Does Clare go to bed at quarter past ten?","👧🏽🛏️",[10,15]],
+  ["What time does she get up?","❓⏰"],
+  ["What time does she brush her teeth?","❓🪥"],
+  ["What time do they eat dinner?","❓🍝"],
+  ["Do you play the guitar after school?","🎸🏫"],
+  ["Does he go swimming in the afternoon?","🏊☀️"],
+  ["What time do you wake up?","❓🥱"]
+];
+function makeR7(){
+  return R7.map(([s,e,c]) => ({ type:"build", visual:vis(e,c), prompt:"Make a question.", tokens:s.split(" ") }));
+}
+
+/* ---------- Round 8: what time does she...? ---------- */
+const DAISY = [
+  {k:"get up",s:"gets up",e:"⏰",h:6,m:30},
+  {k:"brush her teeth",s:"brushes her teeth",e:"🪥",h:6,m:45},
+  {k:"go to school",s:"goes to school",e:"🏫",h:8,m:15},
+  {k:"watch TV",s:"watches TV",e:"📺",h:5,m:30},
+  {k:"eat dinner",s:"eats dinner",e:"🍝",h:6,m:0},
+  {k:"go to bed",s:"goes to bed",e:"🛏️",h:9,m:15},
+  {k:"play football",s:"plays football",e:"⚽",h:4,m:15},
+  {k:"read a book",s:"reads a book",e:"📖",h:8,m:30}
+];
+function makeR8(){
+  const table = `<div class="who">👧 This is Daisy.</div>` + miniTable(DAISY.map(a=>({h:a.h,m:a.m,e:a.e,label:a.k})));
+  return DAISY.map(a => {
+    const t = timeText(a.h,a.m), q = `What time does she ${a.k}?`;
+    return { type:"choice", visual:table, prompt:q, say:q, options:timeOptions(a.h,a.m,[0,15,30,45],3),
+             answer:t, after:`She ${a.s} at ${t}.`, note:fmt(a.h,a.m) };
+  });
+}
+
+/* ---------- Round 9: yes or no ---------- */
+const PEOPLE = {
+  Daisy:{e:"👧",p:"she",full:"Daisy",t:{getUp:[6,30],school:[8,15],home:[3,30],football:[4,15],bed:[9,15]}},
+  Ava:{e:"🧒",p:"she",full:"Ava",t:{getUp:[7,30],school:[8,45],home:[4,0],piano:[5,0],bed:[9,0]}},
+  Clare:{e:"👧🏽",p:"she",full:"Clare",t:{getUp:[6,45],school:[8,0],home:[4,45],football:[5,30],bed:[9,30]}},
+  Buddy:{e:"🐶",p:"he",full:"Buddy the dog",t:{getUp:[6,0],dinner:[6,30],bed:[8,30]}},
+  Mimi:{e:"🐱",p:"she",full:"Mimi the cat",t:{getUp:[7,0],dinner:[5,0],bed:[10,0]}}
+};
+const ACTS = {
+  getUp:{b:"get up",s:"gets up",e:"⏰"}, school:{b:"go to school",s:"goes to school",e:"🏫"},
+  home:{b:"come home",s:"comes home",e:"🏠"}, bed:{b:"go to bed",s:"goes to bed",e:"🛏️"},
+  dinner:{b:"eat dinner",s:"eats dinner",e:"🍝"},
+  football:{b:"play football",s:"plays football",e:"⚽"}, piano:{b:"play the piano",s:"plays the piano",e:"🎹"}
+};
+const YN = [
+  ["Daisy","getUp",7,0],["Ava","school",8,30],["Clare","bed",10,15],["Ava","getUp",7,30],
+  ["Clare","home",4,45],["Daisy","bed",9,15],["Buddy","dinner",6,30],["Mimi","getUp",6,0],
+  ["Ava","piano",5,0],["Clare","football",5,15]
+];
+function makeR9(){
+  return shuffle(YN).map(([who,act,h,m]) => {
+    const P = PEOPLE[who], A = ACTS[act], real = P.t[act];
+    const yes = (real[0]%12===h%12 && real[1]===m);
+    const asked = timeText(h,m), realText = timeText(real[0],real[1]), pr = cap(P.p);
+    const table = `<div class="who">${P.e} ${P.full}</div>` +
+      miniTable(Object.keys(P.t).map(k => ({h:P.t[k][0],m:P.t[k][1],e:ACTS[k].e,label:ACTS[k].b})));
+    const q = `Does ${P.full} ${A.b} at ${asked}?`;
+    return { type:"choice", visual:table, prompt:q, say:q,
+      options:[`Yes, ${P.p} does.`, `No, ${P.p} doesn't.`],
+      answer: yes ? `Yes, ${P.p} does.` : `No, ${P.p} doesn't.`,
+      after: yes ? `Yes, ${P.p} does. ${pr} ${A.s} at ${asked}.`
+                 : `No, ${P.p} doesn't. ${pr} doesn't ${A.b} at ${asked}. ${pr} ${A.s} at ${realText}.` };
+  });
+}
+
+/* ---------- Round 10: speaking ---------- */
+function makeR10(){
+  return [
+    {v:vis("🐱🍽️",[6,0]), p:"Say a sentence about the cat.", a:"The cat eats dinner at six o'clock."},
+    {v:vis("🏠",[3,30]), p:"Say a sentence. Use HE.", a:"He comes home at half past three."},
+    {v:"🪥🌅", p:"Say a sentence about YOU!", a:"I brush my teeth in the morning."},
+    {v:vis("👧⏰",[6,30]), p:"Ask a question about Daisy.", a:"What time does Daisy get up?"},
+    {v:vis("🧒🏫",[8,45]), p:"Ask a yes/no question: Ava, school, half past eight.", a:"Does Ava go to school at half past eight?"},
+    {v:vis("👧🏽🍝",[6,30]), p:"Say NO! Is Clare's dinner at six o'clock?", a:"No, she doesn't. Clare doesn't eat dinner at six o'clock. She eats dinner at half past six."},
+    {v:"📺🌙", p:"Say a sentence. Use THEY.", a:"They watch TV at night."},
+    {v:"✏️📅", p:"Say: Monday, draw, 3 hours.", a:"On Monday I draw for 3 hours."},
+    {v:"🎹📅", p:"Say: Tuesday, play the piano, 1 hour.", a:"On Tuesday I play the piano for 1 hour."},
+    {v:"✏️❓", p:"Ask: How long? (draw, Monday)", a:"How long do you draw on Monday?"},
+    {v:"⚽🏫", p:"What do you do after school? Use new words!", a:"After school I play football. / I ride a bicycle. / I play the piano."},
+    {v:"🌅☀️🌙", p:"Tell me about your day!", a:"I get up at ... in the morning. I eat lunch at ... in the afternoon. I go to bed at ... at night."}
+  ].map(x => ({ type:"say", visual:x.v, prompt:x.p, answer:x.a }));
+}
+
+/* ---------- More routine words ---------- */
+const ACT2 = [
+  {ph:"wake up",e:"🥱"},{ph:"sleep",e:"😴"},{ph:"sit at the desk",e:"🪑"},{ph:"write in the notebook",e:"📝"},
+  {ph:"read a book",e:"📖"},{ph:"listen to the teacher",e:"🧑‍🏫"},{ph:"count",e:"🔢"},{ph:"sing",e:"🎤"},
+  {ph:"draw",e:"✏️"},{ph:"paint a picture",e:"🎨"},{ph:"watch cartoons",e:"🎬"},{ph:"play football",e:"⚽"},
+  {ph:"play chess",e:"♟️"},{ph:"play computer games",e:"🎮"},{ph:"play the guitar",e:"🎸"},
+  {ph:"play the violin",e:"🎻"},{ph:"play the piano",e:"🎹"},{ph:"go swimming",e:"🏊"},
+  {ph:"ride a bicycle",e:"🚲"},{ph:"ride a horse",e:"🐴"},{ph:"go fishing",e:"🎣"},{ph:"ski",e:"⛷️"},
+  {ph:"skateboard",e:"🛹"},{ph:"cook",e:"🍳"},{ph:"walk in the garden",e:"🌳"},{ph:"run and jump",e:"🏃"}
+];
+function makeRNew(){
+  return sample(ACT2,10).map(a => ({
+    type:"choice", visual:a.e, prompt:"Match the picture!", say:a.ph,
+    options: shuffle([a.ph, ...sample(ACT2.filter(x=>x!==a).map(x=>x.ph),2)]),
+    answer:a.ph, after: cap(a.ph) + "!"
+  }));
+}
+
+/* ---------- Days and hours: On Monday I draw for 3 hours ---------- */
+const WEEK = [
+  {day:"Monday",ph:"draw",e:"✏️",n:3},
+  {day:"Tuesday",ph:"play the piano",e:"🎹",n:1},
+  {day:"Wednesday",ph:"play football",e:"⚽",n:2},
+  {day:"Thursday",ph:"go swimming",e:"🏊",n:2},
+  {day:"Friday",ph:"play computer games",e:"🎮",n:1},
+  {day:"Saturday",ph:"ride a bicycle",e:"🚲",n:4},
+  {day:"Sunday",ph:"go fishing",e:"🎣",n:3}
+];
+const hrs = n => n + (n===1 ? " hour" : " hours");
+const wsent = w => `On ${w.day} I ${w.ph} for ${hrs(w.n)}.`;
+const byDay = d => WEEK.find(w => w.day === d);
+function weekTable(){
+  return `<div class="minis">` + WEEK.map(w =>
+    `<div class="wk"><div class="d">${w.day}</div><div class="e">${w.e}</div><div class="l">${w.ph}</div><div class="h">${hrs(w.n)}</div></div>`).join("") + `</div>`;
+}
+function makeRDays(){
+  const gapQ = (e, s, answer, options, prompt) => ({
+    type:"choice", visual:`<div>${e}</div><div class="sentence">${withBlank(s)}</div>`,
+    prompt: prompt || "Choose the right word.", options:shuffle(options), answer, after:s.replace("___",answer)
+  });
+  const schedQ = day => {
+    const w = byDay(day), s = `On ${day} I ___ for ${hrs(w.n)}.`;
+    return { type:"choice", visual: weekTable() + `<div class="sentence">${withBlank(s)}</div>`, prompt:"Look at my week. What do I do?",
+      options: shuffle([w.ph, ...sample(WEEK.filter(x=>x!==w).map(x=>x.ph),2)]), answer:w.ph, after:wsent(w) };
+  };
+  const M=byDay("Monday"), T=byDay("Tuesday"), Th=byDay("Thursday"), F=byDay("Friday"), Sa=byDay("Saturday");
+  const build = (tokens, e, prompt) => ({ type:"build", visual:e, prompt:prompt || "Put the words in order.", tokens });
+  return [
+    gapQ(M.e, wsent(M).replace("On","___"), "On", ["On","In","At"]),
+    gapQ(Th.e, wsent(Th).replace("On","___"), "On", ["On","In","At"]),
+    gapQ(T.e, wsent(T).replace("for","___"), "for", ["for","at","in"]),
+    gapQ(F.e, `On Friday I play computer games for 1 ___.`, "hour", ["hour","hours"]),
+    gapQ(Sa.e, `On Saturday I ride a bicycle for 4 ___.`, "hours", ["hours","hour"]),
+    schedQ("Wednesday"),
+    schedQ("Sunday"),
+    { type:"choice", visual: weekTable() + `<div class="sentence">${withBlank("On Thursday I go swimming for ___.")}</div>`,
+      prompt:"Look at my week. How long?", options:shuffle(["1 hour","2 hours","3 hours"]), answer:"2 hours",
+      after:wsent(Th) },
+    build(wsent(M).split(" "), M.e),
+    build(wsent(T).split(" "), T.e),
+    build(wsent(Sa).split(" "), Sa.e),
+    build("On Sunday I don't go to school.".split(" "), "🛌🏫❌"),
+    build("How long do you draw on Monday?".split(" "), "✏️❓", "Make a question.")
+  ];
+}
+
+/* ---------- rounds list ---------- */
+const ROUNDS = [
+  {icon:"📺", title:"Daily routine words", sub:"Picture and phrase", make:makeR1},
+  {icon:"🎸", title:"More routine words", sub:"play, ride, go, draw, read...", make:makeRNew},
+  {icon:"🌅", title:"Parts of the day", sub:"morning, afternoon, night", make:makeR2},
+  {icon:"🕐", title:"O'clock and half past", sub:"Read the clock", make:makeR3},
+  {icon:"🕜", title:"Quarter past and quarter to", sub:"Read the clock", make:makeR4},
+  {icon:"✏️", title:"Fill the gap", sub:"do / does, eat / eats, don't / doesn't", make:makeR5},
+  {icon:"🧩", title:"Build sentences", sub:"Yes and no sentences", make:makeR6},
+  {icon:"❓", title:"Build questions", sub:"Does...? What time...?", make:makeR7},
+  {icon:"👧", title:"What time does she...?", sub:"Daisy's day", make:makeR8},
+  {icon:"👍", title:"Yes or no?", sub:"Short answers", make:makeR9},
+  {icon:"📅", title:"Days and hours", sub:"On Monday I draw for 3 hours", make:makeRDays},
+  {icon:"🎤", title:"Speaking time", sub:"Say it out loud!", make:makeR10}
+];
+
+/* ---------- engine ---------- */
+const best = {};
+let cur = null;
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on")); $("#"+id).classList.add("on"); window.scrollTo(0,0); }
+
+function buildMenu(){
+  $("#grid").innerHTML = ROUNDS.map((r,i) =>
+    `<div class="lvl" data-i="${i}"><div class="ic">${r.icon}</div><div class="n">Round ${i+1}</div>
+     <div>${r.title}</div><div class="hint">${r.sub}</div><div class="st">${best[i] ? "⭐".repeat(best[i]) : "·"}</div></div>`).join("");
+  document.querySelectorAll(".lvl").forEach(el => el.onclick = () => startRound(+el.dataset.i));
+  show("menu");
+}
+
+function startRound(i){
+  cur = { r:i, qs:ROUNDS[i].make(), i:0, ok:0, wrong:false, done:false };
+  $("#score").textContent = "⭐ 0";
+  show("game"); renderQ();
+}
+
+function shell(q, inner){
+  return `<div class="vis">${q.visual || ""}</div>
+    <div class="prompt">${q.prompt} ${q.say ? '<button class="spk" id="spk">🔊</button>' : ""}</div>
+    ${inner}<div class="fb" id="fb"></div><div><button class="next" id="nextBtn" style="display:none"></button></div>`;
+}
+
+function renderQ(){
+  const q = cur.qs[cur.i];
+  cur.wrong = false; cur.done = false;
+  $("#rtitle").textContent = `Round ${cur.r+1}: ${ROUNDS[cur.r].title}  (${cur.i+1}/${cur.qs.length})`;
+  $("#bar").style.width = (cur.i / cur.qs.length * 100) + "%";
+  if(q.type === "choice") renderChoice(q);
+  else if(q.type === "build") renderBuild(q);
+  else if(q.type === "set") renderSet(q);
+  else renderSay(q);
+  const sp = $("#spk"); if(sp) sp.onclick = () => speak(q.say);
+}
+
+function finish(text, note){
+  cur.done = true;
+  if(!cur.wrong) cur.ok++;
+  $("#score").textContent = "⭐ " + cur.ok;
+  $("#fb").className = "fb";
+  $("#fb").innerHTML = `✅ ${text} <button class="spk" id="spk2">🔊</button>` + (note ? `<div class="note">${note}</div>` : "");
+  $("#spk2").onclick = () => speak(text);
+  showNext();
+}
+function showNext(){
+  const nb = $("#nextBtn");
+  nb.style.display = "inline-block";
+  nb.textContent = cur.i === cur.qs.length-1 ? "Finish 🏁" : "Next ➜";
+  nb.onclick = () => { cur.i++; if(cur.i >= cur.qs.length) showResults(); else renderQ(); };
+}
+function oops(msg){
+  cur.wrong = true;
+  $("#fb").className = "fb err";
+  $("#fb").textContent = msg || "Not quite - try again! 💪";
+}
+
+function renderChoice(q){
+  $("#stage").innerHTML = shell(q, `<div class="opts">` +
+    q.options.map((o,i)=>`<button class="opt" data-i="${i}">${ICONS[o] ? ICONS[o]+" " : ""}${o}</button>`).join("") + `</div>`);
+  document.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    if(cur.done) return;
+    if(q.options[b.dataset.i] === q.answer){
+      b.classList.add("good");
+      document.querySelectorAll(".opt").forEach(x => x.disabled = true);
+      finish(q.after, q.note);
+    } else { b.classList.add("bad"); b.disabled = true; oops(); }
+  });
+}
+
+function renderBuild(q){
+  $("#stage").innerHTML = shell(q, `<div class="line" id="line"></div><div class="bank" id="bank"></div>
+    <div class="opts" style="margin-top:16px"><button class="act" id="clr">🗑 Clear</button><button class="act ok" id="chk">Check ✓</button></div>`);
+  const base = q.tokens.map((t,i)=>({id:i,t}));
+  let bank, placed = [];
+  do { bank = shuffle(base); } while(base.length > 1 && bank.map(x=>x.t).join(" ") === q.tokens.join(" "));
+  function draw(){
+    const line = $("#line"), bk = $("#bank");
+    line.innerHTML = placed.length ? "" : '<span class="ph">Tap the words to build it</span>';
+    placed.forEach(w => { const b=document.createElement("button"); b.className="tile"; b.textContent=w.t;
+      b.onclick = () => { if(cur.done) return; placed=placed.filter(x=>x!==w); bank.push(w); draw(); }; line.appendChild(b); });
+    bk.innerHTML = "";
+    bank.forEach(w => { const b=document.createElement("button"); b.className="tile"; b.textContent=w.t;
+      b.onclick = () => { if(cur.done) return; bank=bank.filter(x=>x!==w); placed.push(w); draw(); }; bk.appendChild(b); });
+  }
+  draw();
+  $("#clr").onclick = () => { if(cur.done) return; bank = shuffle(base); placed = []; draw(); };
+  $("#chk").onclick = () => {
+    if(cur.done) return;
+    const line = $("#line");
+    if(placed.length !== q.tokens.length){ oops("Use all the words! 🙂"); return; }
+    if(placed.map(x=>x.t).join(" ") === q.tokens.join(" ")){
+      line.classList.remove("bad"); line.classList.add("good");
+      $("#bank").innerHTML = "";
+      finish(q.tokens.join(" "));
+    } else {
+      line.classList.remove("bad"); void line.offsetWidth; line.classList.add("bad");
+      oops("Not yet - check the word order! 💪");
+    }
+  };
+}
+
+function renderSet(q){
+  let h = 12, m = 0;
+  const q2 = Object.assign({}, q, {visual:'<div id="clk"></div>'});
+  $("#stage").innerHTML = shell(q2, `
+    <div class="ctrl">Hour: <button class="act" id="hm">−</button><button class="act" id="hp">+</button></div>
+    <div class="ctrl">Minutes: ${[0,15,30,45].map(v=>`<button class="act mb" data-m="${v}">:${pad(v)}</button>`).join("")}</div>
+    <div class="opts"><button class="act ok" id="chk">Check ✓</button></div>`);
+  function upd(){
+    $("#clk").innerHTML = clockSVG(h,m,240);
+    document.querySelectorAll(".mb").forEach(b => b.classList.toggle("on", +b.dataset.m === m));
+  }
+  upd();
+  $("#hm").onclick = () => { if(cur.done) return; h = h===1 ? 12 : h-1; upd(); };
+  $("#hp").onclick = () => { if(cur.done) return; h = h===12 ? 1 : h+1; upd(); };
+  document.querySelectorAll(".mb").forEach(b => b.onclick = () => { if(cur.done) return; m = +b.dataset.m; upd(); });
+  $("#chk").onclick = () => {
+    if(cur.done) return;
+    if(h%12 === q.h%12 && m === q.m) finish(q.after, fmt(q.h,q.m));
+    else oops("Look at the hands again! 🤔");
+  };
+}
+
+function renderSay(q){
+  $("#stage").innerHTML = shell(q, `<div class="opts"><button class="act" id="rev">👀 Show answer</button></div><div id="ans"></div>`);
+  $("#rev").onclick = () => {
+    $("#rev").style.display = "none";
+    $("#ans").innerHTML = `<div class="sentence sm">${q.answer}</div><button class="spk" id="spk3">🔊</button>
+      <div class="opts" style="margin-top:14px"><button class="act ok" id="yes">⭐ Great job!</button><button class="act" id="no">Try again later</button></div>`;
+    $("#spk3").onclick = () => speak(q.answer);
+    $("#yes").onclick = () => { cur.ok++; $("#score").textContent = "⭐ " + cur.ok; $("#ans").querySelector(".opts").remove(); showNext(); };
+    $("#no").onclick = () => { $("#ans").querySelector(".opts").remove(); showNext(); };
+  };
+}
+
+function showResults(){
+  const n = cur.qs.length, pct = cur.ok / n;
+  const st = pct >= 0.85 ? 3 : pct >= 0.6 ? 2 : 1;
+  best[cur.r] = Math.max(best[cur.r] || 0, st);
+  $("#bar").style.width = "100%";
+  const last = cur.r === ROUNDS.length - 1;
+  $("#results").innerHTML = `<div class="card"><div class="big">${"⭐".repeat(st)}</div>
+    <h2>${last ? "You finished all the rounds! 🎉" : "Round " + (cur.r+1) + " complete!"}</h2>
+    <p style="font-size:26px">${cur.ok} out of ${n} on the first try</p>
+    <div class="opts"><button class="act" id="again">🔄 Play again</button>
+    ${last ? "" : '<button class="act ok" id="nextR">Next round ➜</button>'}
+    <button class="act" id="toMenu">🏠 Menu</button></div></div>`;
+  $("#again").onclick = () => startRound(cur.r);
+  if(!last) $("#nextR").onclick = () => startRound(cur.r + 1);
+  $("#toMenu").onclick = buildMenu;
+  show("results");
+}
+
+$("#homeBtn").onclick = buildMenu;
+buildMenu();
+</script>
+</body>
+</html>
+
+</body></html>
